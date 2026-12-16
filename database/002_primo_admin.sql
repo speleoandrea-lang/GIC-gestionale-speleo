@@ -12,7 +12,7 @@
 insert into public.profili_utenti (user_id, ruolo)
 select id, 'admin'
 from auth.users
-where email = 'LA-TUA-EMAIL@ESEMPIO.IT'
+where email = 'SPELEOANDREA@GMAIL.COM'
 on conflict (user_id) do update set ruolo = 'admin';
 
 -- Deve mostrare una riga con ruolo = admin

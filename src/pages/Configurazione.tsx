@@ -1,6 +1,6 @@
 import BackupDati from '@/components/BackupDati';
 import { useEffect, useState, useCallback } from 'react';
-import { Settings, Compass, Check, Loader2, AlertCircle, ShieldCheck, Palette, ImageIcon, Users, Trash2, Upload, RotateCcw } from 'lucide-react';
+import { Settings, Compass, Check, Loader2, AlertCircle, ShieldCheck, Palette, ImageIcon, Users, Trash2, Upload, RotateCcw, Download } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useRole } from '@/lib/RoleContext';
 import PageLoader from '@/components/PageLoader';
@@ -265,6 +265,126 @@ function ImpostazioniGruppo() {
   );
 }
 
+interface RecordPrivacy {
+  id: string;
+  email: string;
+  versione_informativa: string;
+  consenso_trattamento: boolean;
+  consenso_marketing: boolean;
+  data_accettazione: string | null;
+  user_agent: string | null;
+  stato: string;
+}
+
+function RegistroPrivacyAdmin() {
+  const [righe, setRighe] = useState<RecordPrivacy[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errore, setErrore] = useState<string | null>(null);
+
+  useEffect(() => {
+    supabase
+      .from('registro_autorizzazioni_privacy')
+      .select('id, email, versione_informativa, consenso_trattamento, consenso_marketing, data_accettazione, user_agent, stato')
+      .order('data_accettazione', { ascending: false })
+      .then(({ data, error }) => {
+        if (error) setErrore(error.message);
+        else setRighe((data ?? []) as RecordPrivacy[]);
+        setLoading(false);
+      });
+  }, []);
+
+  const esportaCsv = () => {
+    const intestazione = ['Email', 'Stato', 'Versione', 'Consenso Trattamento', 'Consenso Newsletter', 'Data Accettazione', 'Dispositivo'];
+    const righeCsv = righe.map((r) => [
+      r.email,
+      r.stato,
+      r.versione_informativa,
+      r.consenso_trattamento ? 'SI' : 'NO',
+      r.consenso_marketing ? 'SI' : 'NO',
+      r.data_accettazione ? new Date(r.data_accettazione).toLocaleString('it-IT') : '',
+      `"${(r.user_agent ?? '').replace(/"/g, '""')}"`,
+    ]);
+    const csv = [intestazione.join(';'), ...righeCsv.map((row) => row.join(';'))].join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `registro-privacy-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <ShieldCheck className="w-5 h-5 text-blu-logo shrink-0 mt-0.5" />
+          <div>
+            <h4 className="font-semibold text-blu-logo">Registro autorizzazioni privacy (GDPR)</h4>
+            <p className="text-sm text-slate-500 mt-0.5">
+              Elenco dei consensi espressi dai soci al primo accesso al gestionale.
+            </p>
+          </div>
+        </div>
+        {righe.length > 0 && (
+          <button
+            type="button"
+            onClick={esportaCsv}
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-giallo-logo text-blu-logo text-xs font-semibold shadow-sm hover:brightness-95 transition"
+          >
+            <Download className="w-4 h-4" />
+            Esporta CSV
+          </button>
+        )}
+      </div>
+
+      {loading && <PageLoader text="Caricamento registro…" />}
+
+      {errore && (
+        <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+          {errore}
+        </div>
+      )}
+
+      {!loading && !errore && righe.length === 0 && (
+        <p className="text-sm text-slate-500">Nessuna autorizzazione registrata finora.</p>
+      )}
+
+      {!loading && righe.length > 0 && (
+        <div className="overflow-x-auto border border-slate-200 rounded-xl">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 text-blu-logo font-semibold border-b border-slate-200">
+              <tr>
+                <th className="px-3 py-2.5">Utente / Email</th>
+                <th className="px-3 py-2.5">Stato</th>
+                <th className="px-3 py-2.5">Newsletter</th>
+                <th className="px-3 py-2.5">Data e ora</th>
+                <th className="px-3 py-2.5">Versione</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {righe.map((r) => (
+                <tr key={r.id} className="hover:bg-slate-50">
+                  <td className="px-3 py-2.5 font-medium text-slate-800">{r.email}</td>
+                  <td className="px-3 py-2.5">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      {r.stato === 'accettato' ? 'Accettato' : r.stato}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2.5 text-slate-600">{r.consenso_marketing ? 'Sì' : 'No'}</td>
+                  <td className="px-3 py-2.5 text-slate-600">
+                    {r.data_accettazione ? new Date(r.data_accettazione).toLocaleString('it-IT') : '—'}
+                  </td>
+                  <td className="px-3 py-2.5 text-slate-500">{r.versione_informativa}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function Configurazione({ onApriAvvio }: { onApriAvvio?: () => void } = {}) {
   const { isAdmin, ricaricaPermessi } = useRole();
@@ -384,6 +504,8 @@ export default function Configurazione({ onApriAvvio }: { onApriAvvio?: () => vo
       </div>
 
       <ImpostazioniGruppo />
+
+      <RegistroPrivacyAdmin />
 
       <BackupDati />
     </div>

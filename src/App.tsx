@@ -152,16 +152,21 @@ function AccettaPrivacy({ userId, email, onAccettata }: { userId: string; email:
         </div>
 
         <div className="bg-white rounded-2xl shadow-xl shadow-blu-logo/15 p-6 sm:p-8 border border-blu-logo/10 space-y-5">
-          <div className="h-44 overflow-y-auto rounded-xl bg-slate-50 border border-slate-200 p-4 text-xs text-slate-600 space-y-2 leading-relaxed">
-            <p className="font-semibold text-blu-logo">Informativa ai sensi dell'art. 13 del Regolamento (UE) 2016/679 (GDPR)</p>
-            <p>
-              I dati personali conferiti (anagrafica, recapiti, partecipazioni ad attività ed escursioni, movimenti attrezzatura) sono trattati dal Titolare del trattamento esclusivamente per le finalità istituzionali, assicurative, organizzative e di gestione del magazzino sociale.
+                    <div className="h-52 overflow-y-auto rounded-xl bg-slate-50 border border-slate-200 p-4 text-xs text-slate-600 space-y-2.5 leading-relaxed">
+            <p className="font-semibold text-blu-logo">
+              Informativa sul trattamento dei dati personali (Art. 13 Regolamento UE 2016/679 - GDPR)
             </p>
             <p>
-              Il trattamento avviene mediante strumenti informatici idonei a garantirne la sicurezza e la riservatezza. I dati non saranno diffusi a terzi non autorizzati, fatte salve le comunicazioni obbligatorie per legge o per coperture assicurative legate alle attività sociali.
+              <strong>Titolare del trattamento:</strong> Speleo Club Teramo E.T.S., con sede legale in Via Nazionale, 64039 Penna Sant'Andrea (TE) – Email: <span className="underline">segreteria@speleoclubteramo.it</span>.
             </p>
             <p>
-              In qualsiasi momento l'interessato può esercitare i diritti previsti dagli artt. 15-22 del GDPR (accesso, rettifica, cancellazione, limitazione) rivolgendosi al Direttivo dell'Associazione.
+              <strong>Finalità e base giuridica:</strong> I dati personali conferiti (anagrafica, recapiti, partecipazioni ad attività, uscite ed escursioni, movimenti e prestiti di materiale tecnico) sono trattati esclusivamente per l'esecuzione del rapporto associativo (art. 6, par. 1, lett. b GDPR) e per adempiere agli obblighi di legge, fiscali e assicurativi previsti per gli Enti del Terzo Settore (art. 6, par. 1, lett. c GDPR).
+            </p>
+            <p>
+              <strong>Modalità di trattamento e destinatari:</strong> Il trattamento avviene tramite strumenti informatici protetti da credenziali personali. I dati non saranno diffusi; potranno essere comunicati esclusivamente a compagnie assicurative, enti di promozione sportiva/speleologica (es. SSI, CAI, CNSAS) o consulenti fiscali/legali nei limiti strettamente necessari alle finalità istituzionali.
+            </p>
+            <p>
+              <strong>Conservazione e diritti dell'interessato:</strong> I dati sono conservati per tutta la durata del vincolo associativo e, successivamente, per il tempo richiesto dagli obblighi normativi. In qualsiasi momento puoi esercitare i diritti di accesso, rettifica, cancellazione, limitazione e opposizione (artt. 15-22 GDPR) scrivendo a <strong>segreteria@speleoclubteramo.it</strong>.
             </p>
           </div>
 

@@ -1,20 +1,28 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/AuthContext';
-import type { ProfiloUtente } from '@/lib/types';
 
 export type ChiavePermesso = 'tipi_articolo' | 'articoli' | 'carico_scarico' | 'movimentazione';
+
+interface ProfiloCompleto {
+  ruolo: string;
+  id_socio: number | null;
+  is_magazziniere: boolean;
+  is_istruttore: boolean;
+  is_admin: boolean;
+  is_superadmin: boolean;
+}
 
 interface RoleContextValue {
   ruolo: string;
   isAdmin: boolean;
+  isSuperadmin: boolean;
+  isIstruttore: boolean;
+  isMagazziniere: boolean;
   idSocio: number | null;
   loadingRole: boolean;
-  /** true se l'utente può eseguire l'operazione (regole impostate dall'admin) */
   puo: (chiave: ChiavePermesso) => boolean;
-  /** rilegge i permessi (da usare dopo averli modificati nella configurazione) */
   ricaricaPermessi: () => Promise<void>;
-  /** rilegge ruolo e socio collegato (da usare dopo aver collegato l'account a un socio) */
   ricaricaProfilo: () => Promise<void>;
 }
 
@@ -22,10 +30,15 @@ const RoleContext = createContext<RoleContextValue | undefined>(undefined);
 
 export function RoleProvider({ children }: { children: ReactNode }) {
   const { session, loading } = useAuth();
-  // dipende dall'utente, non dall'oggetto sessione: i rinnovi del token (es. quando si torna sulla scheda del browser) non devono ricaricare tutto
   const userId = session?.user.id ?? null;
-  const [ruolo, setRuolo] = useState('utente');
-  const [idSocio, setIdSocio] = useState<number | null>(null);
+  const [profilo, setProfilo] = useState<ProfiloCompleto>({
+    ruolo: 'utente',
+    id_socio: null,
+    is_magazziniere: false,
+    is_istruttore: false,
+    is_admin: false,
+    is_superadmin: false,
+  });
   const [permessi, setPermessi] = useState<Record<string, boolean>>({});
   const [loadingRole, setLoadingRole] = useState(true);
 
@@ -37,19 +50,31 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     setPermessi(mappa);
   };
 
+  const applicaDati = (data: Partial<ProfiloCompleto> | null) => {
+    setProfilo({
+      ruolo: data?.ruolo ?? 'utente',
+      id_socio: data?.id_socio ?? null,
+      is_magazziniere: Boolean(data?.is_magazziniere),
+      is_istruttore: Boolean(data?.is_istruttore),
+      is_admin: Boolean(data?.is_admin) || data?.ruolo === 'admin',
+      is_superadmin: Boolean(data?.is_superadmin),
+    });
+  };
+
   const ricaricaProfilo = async () => {
     if (!userId) return;
-    const { data } = await supabase.from('profili_utenti').select('ruolo, id_socio').eq('user_id', userId).maybeSingle();
-    const profilo = data as Pick<ProfiloUtente, 'ruolo' | 'id_socio'> | null;
-    setRuolo(profilo?.ruolo ?? 'utente');
-    setIdSocio(profilo?.id_socio ?? null);
+    const { data } = await supabase
+      .from('profili_utenti')
+      .select('ruolo, id_socio, is_magazziniere, is_istruttore, is_admin, is_superadmin')
+      .eq('user_id', userId)
+      .maybeSingle();
+    applicaDati(data as Partial<ProfiloCompleto> | null);
   };
 
   useEffect(() => {
     if (loading) return;
     if (!userId) {
-      setRuolo('utente');
-      setIdSocio(null);
+      applicaDati(null);
       setPermessi({});
       setLoadingRole(false);
       return;
@@ -59,24 +84,38 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     Promise.all([
       supabase
         .from('profili_utenti')
-        .select('ruolo, id_socio')
+        .select('ruolo, id_socio, is_magazziniere, is_istruttore, is_admin, is_superadmin')
         .eq('user_id', userId)
         .maybeSingle(),
       caricaPermessi(),
     ]).then(([{ data }]) => {
-      const profilo = data as Pick<ProfiloUtente, 'ruolo' | 'id_socio'> | null;
-      setRuolo(profilo?.ruolo ?? 'utente');
-      setIdSocio(profilo?.id_socio ?? null);
+      applicaDati(data as Partial<ProfiloCompleto> | null);
       setLoadingRole(false);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, loading]);
 
-  const isAdmin = ruolo === 'admin';
+  const isSuperadmin = profilo.is_superadmin;
+  const isAdmin = profilo.is_admin || profilo.is_superadmin;
+  const isIstruttore = profilo.is_istruttore;
+  const isMagazziniere = profilo.is_magazziniere;
   const puo = (chiave: ChiavePermesso) => isAdmin || permessi[chiave] === true;
 
   return (
-    <RoleContext.Provider value={{ ruolo, isAdmin, idSocio, loadingRole, puo, ricaricaPermessi: caricaPermessi, ricaricaProfilo }}>
+    <RoleContext.Provider
+      value={{
+        ruolo: profilo.ruolo,
+        isAdmin,
+        isSuperadmin,
+        isIstruttore,
+        isMagazziniere,
+        idSocio: profilo.id_socio,
+        loadingRole,
+        puo,
+        ricaricaPermessi: caricaPermessi,
+        ricaricaProfilo,
+      }}
+    >
       {children}
     </RoleContext.Provider>
   );

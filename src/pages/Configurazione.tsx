@@ -1,4 +1,5 @@
 import BackupDati from '@/components/BackupDati';
+import GestioneQualifiche from '@/components/GestioneQualifiche';
 import { useEffect, useState, useCallback } from 'react';
 import { Settings, Compass, Check, Loader2, AlertCircle, ShieldCheck, Palette, ImageIcon, Users, Trash2, Upload, RotateCcw, Download } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -502,11 +503,9 @@ export default function Configurazione({ onApriAvvio }: { onApriAvvio?: () => vo
           </div>
         ))}
       </div>
-
+      <GestioneQualifiche />
       <ImpostazioniGruppo />
-
       <RegistroPrivacyAdmin />
-
       <BackupDati />
     </div>
   );

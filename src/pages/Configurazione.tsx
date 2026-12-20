@@ -28,7 +28,7 @@ const DETTAGLI: Record<string, string> = {
 const LIVELLI: { valore: Livello; etichetta: string }[] = [
   { valore: 'admin', etichetta: 'Solo admin' },
   { valore: 'admin_magazzinieri', etichetta: 'Admin e magazzinieri' },
-  { valore: 'tutti', etichetta: 'Tutti gli utenti' },
+  { valore: 'tutti', etichetta: 'Tutti i soci' },
 ];
 
 const COLORI: { chiave: keyof ConfigGruppo; etichetta: string; aiuto: string }[] = [
@@ -240,14 +240,14 @@ function ImpostazioniGruppo() {
         <div className="flex items-start gap-3">
           <Users className="w-5 h-5 text-blu-logo shrink-0 mt-0.5" />
           <div>
-            <h4 className="font-semibold text-blu-logo">Visibilità dei soci per gli utenti semplici</h4>
+            <h4 className="font-semibold text-blu-logo">Visibilità dei soci per i soci semplic</h4>
             <p className="text-sm text-slate-500 mt-0.5">Gli admin vedono sempre tutto. La data di nascita resta visibile solo all'admin e al socio stesso.</p>
           </div>
         </div>
         <Interruttore
           chiave="pagina_soci_utenti"
           titolo="Voce «Soci» nel menu"
-          testo="Se spenta, gli utenti semplici non vedono la pagina Soci nel menu (i nomi dei soci restano comunque disponibili nei campi di scelta, ad esempio i partecipanti). Il proprio profilo resta raggiungibile da «Il mio profilo»."
+          testo="Se spenta, i soci semplici non vedono la pagina Soci nel menu (i nomi dei soci restano comunque disponibili nei campi di scelta, ad esempio i partecipanti). Il proprio profilo resta raggiungibile da «Il mio profilo»."
         />
         <Interruttore
           chiave="contatti_soci_utenti"

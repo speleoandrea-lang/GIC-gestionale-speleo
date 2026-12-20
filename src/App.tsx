@@ -15,7 +15,7 @@ import Pianificazione from '@/pages/Pianificazione';
 import TipologieArticoli from '@/pages/TipologieArticoli';
 import Configurazione from '@/pages/Configurazione';
 import { supabase } from '@/lib/supabase';
-import { Compass, KeyRound, Loader2 } from 'lucide-react';
+import { Compass, KeyRound, Loader2, ShieldCheck } from 'lucide-react';
 import AvvioGuidato from '@/components/AvvioGuidato';
 import WizardMovimenta from '@/components/WizardMovimenta';
 import { SceltaProgettoModal, SceltaArticoloModal } from '@/components/SceltaRapidaModal';
@@ -25,9 +25,7 @@ import type { MaterialeV } from '@/lib/types';
 export interface DettaglioRichiesto {
   tipo: 'attivita' | 'progetto';
   id: string;
-  /* Solo per i progetti: scheda da aprire (di default Materiale) */
   tab?: 'uscite' | 'materiale';
-  /* Solo per le attività: apre subito «Trasforma in uscita di progetto» */
   apriTrasforma?: boolean;
 }
 
@@ -105,6 +103,122 @@ function ScegliPassword() {
     </div>
   );
 }
+function AccettaPrivacy({ userId, email, onAccettata }: { userId: string; email: string; onAccettata: () => void }) {
+  const [trattamento, setTrattamento] = useState(false);
+  const [marketing, setMarketing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleConferma = async () => {
+    setError(null);
+    if (!trattamento) {
+      setError('Devi accettare il trattamento dei dati personali per poter accedere al gestionale.');
+      return;
+    }
+    setSaving(true);
+    const { error: errInsert } = await supabase
+      .from('registro_autorizzazioni_privacy')
+      .insert({
+        user_id: userId,
+        email: email,
+        versione_informativa: 'v1.0',
+        consenso_trattamento: true,
+        consenso_marketing: marketing,
+        data_accettazione: new Date().toISOString(),
+        user_agent: navigator.userAgent,
+        stato: 'accettato',
+      });
+    setSaving(false);
+    if (errInsert) {
+      setError('Errore nel salvataggio del consenso: ' + errInsert.message);
+      return;
+    }
+    onAccettata();
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-blu-sfondo px-4 py-8">
+      <div className="w-full max-w-lg">
+        <div className="flex flex-col items-center mb-6 gap-3">
+          <div className="w-16 h-16 rounded-2xl bg-giallo-logo flex items-center justify-center shadow-lg">
+            <ShieldCheck className="w-8 h-8 text-blu-logo" />
+          </div>
+          <div className="text-center">
+            <h1 className="text-2xl font-bold text-blu-logo tracking-tight">Informativa Privacy e Consenso</h1>
+            <p className="text-blu-logo/70 text-sm mt-1">
+              Prima di continuare, prendi visione dell'informativa e conferma il consenso al trattamento dei dati.
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl shadow-xl shadow-blu-logo/15 p-6 sm:p-8 border border-blu-logo/10 space-y-5">
+          <div className="h-44 overflow-y-auto rounded-xl bg-slate-50 border border-slate-200 p-4 text-xs text-slate-600 space-y-2 leading-relaxed">
+            <p className="font-semibold text-blu-logo">Informativa ai sensi dell'art. 13 del Regolamento (UE) 2016/679 (GDPR)</p>
+            <p>
+              I dati personali conferiti (anagrafica, recapiti, partecipazioni ad attività ed escursioni, movimenti attrezzatura) sono trattati dal Titolare del trattamento esclusivamente per le finalità istituzionali, assicurative, organizzative e di gestione del magazzino sociale.
+            </p>
+            <p>
+              Il trattamento avviene mediante strumenti informatici idonei a garantirne la sicurezza e la riservatezza. I dati non saranno diffusi a terzi non autorizzati, fatte salve le comunicazioni obbligatorie per legge o per coperture assicurative legate alle attività sociali.
+            </p>
+            <p>
+              In qualsiasi momento l'interessato può esercitare i diritti previsti dagli artt. 15-22 del GDPR (accesso, rettifica, cancellazione, limitazione) rivolgendosi al Direttivo dell'Associazione.
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            <label className="flex items-start gap-3 cursor-pointer p-3 rounded-xl border border-slate-200 hover:bg-slate-50 transition">
+              <input
+                type="checkbox"
+                checked={trattamento}
+                onChange={(e) => setTrattamento(e.target.checked)}
+                className="mt-1 h-4 w-4 rounded border-slate-300 text-blu-logo focus:ring-blu-logo"
+              />
+              <span className="text-sm text-blu-logo">
+                <strong>Dichiaro di aver letto l'informativa</strong> e autorizzo il trattamento dei miei dati personali per le finalità associative e gestionali. <span className="text-red-600">*</span>
+              </span>
+            </label>
+
+            <label className="flex items-start gap-3 cursor-pointer p-3 rounded-xl border border-slate-200 hover:bg-slate-50 transition">
+              <input
+                type="checkbox"
+                checked={marketing}
+                onChange={(e) => setMarketing(e.target.checked)}
+                className="mt-1 h-4 w-4 rounded border-slate-300 text-blu-logo focus:ring-blu-logo"
+              />
+              <span className="text-sm text-slate-600">
+                (Facoltativo) Acconsento all'invio di comunicazioni informative, newsletter ed eventi organizzati dall'associazione.
+              </span>
+            </label>
+          </div>
+
+          {error && (
+            <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+              {error}
+            </div>
+          )}
+
+          <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <button
+              onClick={() => void supabase.auth.signOut()}
+              type="button"
+              className="w-full sm:w-1/3 py-3 rounded-xl border border-slate-200 text-slate-600 font-semibold hover:bg-slate-50 transition text-sm"
+            >
+              Esci
+            </button>
+            <button
+              onClick={handleConferma}
+              disabled={saving}
+              className="w-full sm:w-2/3 flex items-center justify-center gap-2 py-3 rounded-xl bg-giallo-logo text-blu-logo font-semibold shadow-md hover:brightness-95 focus:outline-none focus:ring-2 focus:ring-blu-logo/30 disabled:opacity-60 disabled:cursor-not-allowed transition"
+            >
+              {saving && <Loader2 className="w-5 h-5 animate-spin" />}
+              Accetta e continua
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function AppInner() {
   const { session, loading } = useAuth();
@@ -112,6 +226,7 @@ function AppInner() {
   const { config, ricaricaConfigurazione } = useConfigurazione();
   const [page, setPage] = useState<PageKey>('rendiconto');
   const [dettaglio, setDettaglio] = useState<DettaglioRichiesto | null>(null);
+  const [privacyAccettata, setPrivacyAccettata] = useState<boolean | null>(null);
 
   const navigaConDettaglio = (p: PageKey, d: DettaglioRichiesto) => {
     setDettaglio(d);
@@ -125,22 +240,35 @@ function AppInner() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [socioRichiesto, setSocioRichiesto] = useState<{ id: number; ts: number } | null>(null);
 
-  /* Avvio guidato: si propone all'admin finché non viene concluso; «Più tardi» lo rimanda al prossimo accesso */
   const [avvio, setAvvio] = useState<{ stato: 'chiuso' | 'aperto' | 'ridotto'; passo: number }>({ stato: 'chiuso', passo: 0 });
   const avvioProposto = useRef(false);
-  /* dopo l'accesso si rilegge la configurazione: quella letta prima del login potrebbe essere incompleta */
+
   const idUtente = session?.user?.id;
   useEffect(() => {
-    if (idUtente) void ricaricaConfigurazione();
+    if (idUtente) {
+      void ricaricaConfigurazione();
+      supabase
+        .from('registro_autorizzazioni_privacy')
+        .select('stato')
+        .eq('user_id', idUtente)
+        .eq('stato', 'accettato')
+        .limit(1)
+        .then(({ data }) => {
+          setPrivacyAccettata(Boolean(data && data.length > 0));
+        });
+    } else {
+      setPrivacyAccettata(null);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idUtente]);
+
   useEffect(() => {
-    if (avvioProposto.current || loading || loadingRole || !session || !isAdmin) return;
+    if (avvioProposto.current || loading || loadingRole || !session || !isAdmin || !privacyAccettata) return;
     if (!config.avvio_completato) {
       avvioProposto.current = true;
       setAvvio({ stato: 'aperto', passo: 0 });
     }
-  }, [loading, loadingRole, session, isAdmin, config.avvio_completato]);
+  }, [loading, loadingRole, session, isAdmin, config.avvio_completato, privacyAccettata]);
 
   const apriProfilo = () => {
     if (idSocio == null) return;
@@ -165,7 +293,8 @@ function AppInner() {
     setPage(pagina);
     setAzione({ tipo, ts: Date.now() });
   };
-  if (loading || loadingRole) {
+
+  if (loading || loadingRole || (session && privacyAccettata === null)) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-blu-sfondo gap-4">
         <img
@@ -184,7 +313,16 @@ function AppInner() {
     return <ScegliPassword />;
   }
 
+  if (!privacyAccettata) {
     return (
+      <AccettaPrivacy
+        userId={session.user.id}
+        email={session.user.email ?? ''}
+        onAccettata={() => setPrivacyAccettata(true)}
+      />
+    );
+  }
+  return (
     <>
       <Layout currentPage={page} onNavigate={setPage} onAzioneRapida={avviaAzione} onProfilo={apriProfilo}>
         <div key={refreshKey}>

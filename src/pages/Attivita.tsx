@@ -50,6 +50,7 @@ interface AttivitaV extends Attivita {
 
 const TIPI_ATTIVITA = [
   'Accompagnamento',
+  'Attività Sociale',
   'Battuta di zona',
   'Esplorazione/scavo',
   'Fotografia',
